@@ -1,4 +1,5 @@
 //! Answering a lecture's questions, and who can read those answers back.
+use chrono::{Duration, NaiveDateTime, Utc};
 use mysql::prelude::Queryable;
 use rocket::http::Status;
 
@@ -109,4 +110,57 @@ fn a_student_does_not_see_another_students_answers() {
     assert!(!body.contains(answer));
     assert!(!body.contains(ALEX));
     assert_eq!(body.matches("placeholder=").count(), ids.len());
+}
+
+#[test]
+fn submission_times_are_stored_and_shown_in_utc() {
+    // Sarah owns lecture 3 here; no other test writes her answers.
+    let ids = question_ids(3);
+    let sarah = client(SARAH);
+
+    // The column keeps whole seconds, so allow for the truncation.
+    let before = Utc::now().naive_utc() - Duration::seconds(1);
+    post(&sarah, "/questions/3", answers_body(&ids, "Sarah's timed answer"));
+    let after = Utc::now().naive_utc() + Duration::seconds(1);
+
+    let stored: Vec<(NaiveDateTime, String)> = db()
+        .exec(
+            "SELECT submitted_at, id FROM answers WHERE email = ? AND lec = ?",
+            (SARAH, 3),
+        )
+        .unwrap();
+    assert_eq!(stored.len(), ids.len());
+    for (submitted_at, _) in &stored {
+        assert!(
+            before <= *submitted_at && *submitted_at <= after,
+            "{} is not between {} and {} (UTC)",
+            submitted_at,
+            before,
+            after
+        );
+    }
+
+    // Her access page shows the stored time to the second, in UTC, for
+    // date.js to show in her timezone.
+    let body = ok_body(sarah.get("/access").dispatch());
+    let shown = format!(
+        "<time class=\"local-time\" data-seconds>{}</time>",
+        stored[0].0.format("%Y-%m-%dT%H:%M:%SZ")
+    );
+    assert!(body.contains(&shown), "the access page does not show {}", shown);
+}
+
+#[test]
+fn the_questions_page_shows_the_deadline_without_letting_it_change() {
+    // Seeded in common::seed(): every seeded lecture is due 2030-01-01 16:00 UTC.
+    let client = client(CORINN);
+    let body = ok_body(client.get("/questions/3").dispatch());
+
+    // In UTC, for date.js to show in the student's timezone.
+    assert!(body.contains(
+        "<time class=\"local-time\">2030-01-01T16:00:00Z</time>"
+    ));
+    // Read only: no field that would send a deadline back.
+    assert!(!body.contains("name=\"lec_deadline\""));
+    assert!(!body.contains("datetime-local"));
 }

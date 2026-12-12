@@ -7,7 +7,7 @@
 //!
 //!   1. Writers own disjoint rows. A test that submits answers owns a
 //!      (student, lecture) pair no other test writes, and a test that creates
-//!      lectures or questions uses a scratch lecture id of its own (90-96 so
+//!      lectures or questions uses a scratch lecture id of its own (85-99 so
 //!      far). A test never relies on another test having written something:
 //!      whatever it reads, it writes first.
 //!   2. Readers assert anchored facts, not totals over the page. "Lecture 1
@@ -44,8 +44,12 @@ const DB_NAME: &str = "websubmit_test";
 
 const DB_USER: &str = "root";
 const DB_PASSWORD: &str = "password";
-/// Where the test database lives.
-const DB_ADDR: &str = "127.0.0.1:10001";
+/// Where the test database lives, unless WEBSUBMIT_TEST_DB_ADDR names
+/// another address, e.g. to test against a second K9db while a development
+/// one holds the default port.
+fn db_addr() -> String {
+    std::env::var("WEBSUBMIT_TEST_DB_ADDR").unwrap_or_else(|_| String::from("127.0.0.1:10001"))
+}
 
 fn config(prime: bool) -> Config {
     // One rocket is launched per client, so keep their banners out of the test
@@ -64,7 +68,7 @@ fn config(prime: bool) -> Config {
         // Unused: the tests drive the app through a local client, which never
         // binds a listener.
         port: 8000,
-        db_addr: String::from(DB_ADDR),
+        db_addr: db_addr(),
         db_name: String::from(DB_NAME),
         db_user: String::from(DB_USER),
         db_password: String::from(DB_PASSWORD),
@@ -99,7 +103,7 @@ fn raw_db() -> mysql::Conn {
     mysql::Conn::new(
         mysql::Opts::from_url(&format!(
             "mysql://{}:{}@{}/{}",
-            DB_USER, DB_PASSWORD, DB_ADDR, DB_NAME
+            DB_USER, DB_PASSWORD, db_addr(), DB_NAME
         ))
         .unwrap(),
     )
@@ -236,7 +240,7 @@ pub fn seed() {
             post(
                 &client,
                 "/admin/lec/add",
-                format!("lec_id={}&lec_label=Lecture+{}", lecture, lecture),
+                format!("lec_id={}&lec_label=Lecture+{}&lec_deadline=2030-01-01T16%3A00%3A00Z", lecture, lecture),
             );
             for question in 1..=2u64 {
                 post(
@@ -252,7 +256,7 @@ pub fn seed() {
                 &client,
                 format!("/admin/lec/edit/{}", lecture),
                 format!(
-                    "lec_name=Lecture+{}&lec_presenters={}",
+                    "lec_name=Lecture+{}&lec_deadline=2030-01-01T16%3A00%3A00Z&lec_presenters={}",
                     lecture,
                     urlencode(presenter)
                 ),

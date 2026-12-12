@@ -7,6 +7,12 @@
         </label>
       </p>
       <p>
+        <label>Deadline: <input type="datetime-local" class="utc-datetime-picker" data-utc-input="lec_deadline" required />
+        </label>
+        <small class="local-timezone"></small>
+        <input name="lec_deadline" id="lec_deadline" type="hidden" value="{{ deadline }}" />
+      </p>
+      <p>
         <label>Presenters (CSV list of emails): <input name="lec_presenters" value="{{ presenters }}" />
         </label>
       </p>

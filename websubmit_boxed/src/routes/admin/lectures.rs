@@ -1,5 +1,6 @@
 use std::sync::{Arc, Mutex};
 
+use rocket::http::Status;
 use rocket::State;
 use sesame::context::Context;
 use sesame::fold::fold;
@@ -11,6 +12,7 @@ use sesame_rocket::rocket::{get, post, FromPConForm, PConForm, PConRedirect, PCo
 
 use crate::db::MySqlBackend;
 use crate::guards::admin::Admin;
+use crate::helpers::datetime::UtcDateTime;
 use crate::policies::{ContextData, UserEmailPolicy};
 use crate::models::QuestionModel;
 
@@ -22,6 +24,8 @@ struct LectureAddRender {
 struct LectureAdminRender {
     lec_id: PCon<u8, NoPolicy>,
     title: String,
+    /// The current deadline, as RFC 3339 in UTC, to fill the picker.
+    deadline: String,
     presenters: PCon<String, AnyPolicy>,
     questions: Vec<QuestionModel>,
 }
@@ -30,11 +34,16 @@ struct LectureAdminRender {
 pub(crate) struct LectureAddForm {
     lec_id: PCon<u8, NoPolicy>,
     lec_label: PCon<String, NoPolicy>,
+    /// Picked in the admin's browser timezone; the form's script sends it as
+    /// RFC 3339.
+    lec_deadline: UtcDateTime,
 }
 
 #[derive(Debug, FromPConForm)]
 pub(crate) struct LectureEditForm {
     lec_name: PCon<String, NoPolicy>,
+    /// As in LectureAddForm.
+    lec_deadline: UtcDateTime,
     lec_presenters: PCon<String, NoPolicy>,
 }
 
@@ -55,9 +64,11 @@ pub(crate) fn lec_add_submit(
 
     let lec_id = data.lec_id.into_pcon::<u64, NoPolicy>();
 
+    let deadline = data.lec_deadline.to_param();
+
     // insert into MySql if not exists
     let mut bg = backend.lock().unwrap();
-    bg.insert("lectures", (lec_id, data.lec_label), context);
+    bg.insert("lectures", (lec_id, data.lec_label, deadline), context);
     drop(bg);
 
     PConRedirect::to2("/leclist")
@@ -69,7 +80,7 @@ pub(crate) fn lec(
     num: PCon<u8, NoPolicy>,
     backend: &State<Arc<Mutex<MySqlBackend>>>,
     context: Context<ContextData>,
-) -> PConTemplate {
+) -> Result<PConTemplate, Status> {
     let key = num.clone().into_pcon::<u64, NoPolicy>();
 
     let mut bg = backend.lock().unwrap();
@@ -79,7 +90,9 @@ pub(crate) fn lec(
     drop(bg);
 
     // lectures carry no policy; presenter emails do.
-    let title: String = match label_res.into_iter().next() {Some(lecture) => lecture.label.discard_box(), None => String::new()};
+    let lecture = label_res.into_iter().next().ok_or(Status::NotFound)?;
+    let title = lecture.label.discard_box();
+    let deadline = lecture.deadline.to_rfc3339().discard_box();
     let presenters: Vec<PCon<String, UserEmailPolicy>> = presenters_res
         .into_iter()
         .map(|presenter| presenter.email)
@@ -93,9 +106,9 @@ pub(crate) fn lec(
     // TODO(babman): sorting.
     // questions.sort_by(|a, b| a.id.cmp(&b.id));
 
-    let ctx = LectureAdminRender {lec_id: num, title, presenters, questions: questions};
+    let ctx = LectureAdminRender {lec_id: num, title, deadline, presenters, questions: questions};
 
-    PConTemplate::render("admin/lectures/manage", &ctx, context).unwrap()
+    Ok(PConTemplate::render("admin/lectures/manage", &ctx, context).unwrap())
 }
 
 #[post("/<num>", data = "<data>")]
@@ -108,11 +121,12 @@ pub(crate) fn lec_edit_submit(
 ) -> PConRedirect {
     let data = data.into_inner();
     let key = num.clone().into_pcon::<u64, NoPolicy>();
+    let deadline = data.lec_deadline.to_param();
 
     let mut bg = backend.lock().unwrap();
     bg.exec(
-        "UPDATE lectures SET label = ? WHERE id = ?",
-        (data.lec_name, key.clone()),
+        "UPDATE lectures SET label = ?, deadline = ? WHERE id = ?",
+        (data.lec_name, deadline, key.clone()),
         context.clone(),
     );
 

@@ -3,7 +3,10 @@ resolver = "2"
 members = [
     "websubmit_boxed",
     "websubmit_boxed_sandboxes",
+    "scripts/deadlines"
 ]
+
+default-members = ["websubmit_boxed"]
 
 # Must live at the workspace root: `[patch]` sections in member manifests are ignored.
 [patch.crates-io]

@@ -144,6 +144,7 @@
 CREATE TABLE lectures (
     id int,
     label varchar(255),
+    deadline datetime NOT NULL,
     PRIMARY KEY (id)
 );
 -- question_number: number *within* lecture
@@ -163,7 +164,7 @@ CREATE TABLE answers (
     lec int,
     question_id int,
     answer text,
-    submitted_at datetime,
+    submitted_at datetime NOT NULL,
     PRIMARY KEY (id),
     FOREIGN KEY (email) OWNED_BY users(email),
     FOREIGN KEY (lec) REFERENCES lectures(id),

@@ -55,7 +55,7 @@
           <td>{{ this.lec }}</td>
           <td>{{ this.question_id }}</td>
           <td>{{ this.answer }}</td>
-          <td>{{ this.submitted_at }}</td>
+          <td><time class="local-time" data-seconds>{{ this.submitted_at }}</time></td>
         </tr>
         {{/each}}
       </tbody>

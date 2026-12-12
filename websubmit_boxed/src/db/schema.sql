@@ -9,9 +9,11 @@ CREATE DATA_SUBJECT TABLE users (
 );
 
 -- lectures and questions table are unsharded.
+-- deadline: when the lecture's answers are due, in UTC.
 CREATE TABLE lectures (
     id int,
     label varchar(255),
+    deadline datetime NOT NULL,
     PRIMARY KEY (id)
 );
 -- question_number: number *within* lecture
@@ -28,13 +30,14 @@ CREATE TABLE questions (
 -- id = format!('{}-{}', email, question_id)
 -- lec is denormalised from questions so that policies can resolve the lecture
 -- without a join.
+-- submitted_at: when the answer was last submitted, in UTC.
 CREATE TABLE answers (
     id varchar(255),
     email varchar(255),
     lec int,
     question_id int,
     answer text,
-    submitted_at datetime,
+    submitted_at datetime NOT NULL,
     PRIMARY KEY (id),
     FOREIGN KEY (email) OWNED_BY users(email),
     FOREIGN KEY (lec) REFERENCES lectures(id),

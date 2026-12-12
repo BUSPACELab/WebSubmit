@@ -31,7 +31,7 @@ fn a_presenter_of_one_lecture_may_not_read_another() {
     // content: an empty lecture has no policy-protected data for Sesame to
     // refuse Artem, so the check would trivially (and wrongly) pass.
     let admin = client(ADMIN);
-    post(&admin, "/admin/lec/add", "lec_id=97&lec_label=Someone+elses+lecture");
+    post(&admin, "/admin/lec/add", "lec_id=97&lec_label=Someone+elses+lecture&lec_deadline=2030-01-01T16%3A00%3A00Z");
     post(&admin, "/admin/lec/97", "q_prompt=Scratch+question");
 
     let sarah = client(SARAH);
@@ -53,14 +53,14 @@ fn a_student_who_presents_nothing_is_refused() {
     // content behind the refusal (see a_presenter_of_one_lecture_may_not_
     // read_another for why an empty lecture wouldn't test anything).
     let admin = client(ADMIN);
-    post(&admin, "/admin/lec/add", "lec_id=98&lec_label=Someone+elses+lecture");
+    post(&admin, "/admin/lec/add", "lec_id=98&lec_label=Someone+elses+lecture&lec_deadline=2030-01-01T16%3A00%3A00Z");
     post(&admin, "/admin/lec/98", "q_prompt=Scratch+question");
     post(
         &admin,
         "/admin/lec/edit/98",
-        format!("lec_name=Someone+elses+lecture&lec_presenters={}", urlencode(CORINN)),
+        format!("lec_name=Someone+elses+lecture&lec_deadline=2030-01-01T16%3A00%3A00Z&lec_presenters={}", urlencode(CORINN)),
     );
-    post(&admin, "/admin/lec/add", "lec_id=99&lec_label=Unpresented+lecture");
+    post(&admin, "/admin/lec/add", "lec_id=99&lec_label=Unpresented+lecture&lec_deadline=2030-01-01T16%3A00%3A00Z");
     post(&admin, "/admin/lec/99", "q_prompt=Scratch+question");
 
     let sarah = client(SARAH);

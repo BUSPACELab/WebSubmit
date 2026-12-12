@@ -1,6 +1,8 @@
 {{#*inline "page"}}
     <h1>Lecture {{ lec_id }} questions:</h1>
 
+    <p>Due: <b><time class="local-time">{{ deadline }}</time></b></p>
+
     <form action="/questions/{{ lec_id }}" method="post" accept-charset="utf-8"
      onsubmit="this.querySelector('input[type=submit]').disabled = true;">
       {{#each questions}}

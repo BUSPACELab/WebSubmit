@@ -1,6 +1,7 @@
-use chrono::naive::NaiveDateTime;
 use sesame::pcon::PCon;
 use sesame_mysql::{from_value, PConRow};
+
+use crate::helpers::datetime::UtcDateTime;
 
 use crate::policies::{AnswerAccessPolicy, UserEmailPolicy};
 
@@ -14,7 +15,7 @@ pub struct AnswerModel {
     pub lec: PCon<u64, AnswerAccessPolicy>,
     pub question_id: PCon<u64, AnswerAccessPolicy>,
     pub answer: PCon<String, AnswerAccessPolicy>,
-    pub submitted_at: PCon<NaiveDateTime, AnswerAccessPolicy>,
+    pub submitted_at: UtcDateTime<AnswerAccessPolicy>,
 }
 
 impl From<PConRow> for AnswerModel {
@@ -25,7 +26,7 @@ impl From<PConRow> for AnswerModel {
             lec: from_value(row.get(2).unwrap()).unwrap(),
             question_id: from_value(row.get(3).unwrap()).unwrap(),
             answer: from_value(row.get(4).unwrap()).unwrap(),
-            submitted_at: from_value(row.get(5).unwrap()).unwrap(),
+            submitted_at: UtcDateTime::from_pcon(from_value(row.get(5).unwrap()).unwrap()),
         }
     }
 }

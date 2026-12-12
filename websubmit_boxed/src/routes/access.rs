@@ -1,13 +1,11 @@
 use std::sync::{Arc, Mutex};
 
-use chrono::naive::NaiveDateTime;
 use rocket::State;
 use sesame::context::Context;
 use sesame::critical::{execute_critical, CriticalRegion, Signature};
 use sesame::fold::fold;
 use sesame::pcon::PCon;
 use sesame::policy::{AnyPolicy, AnyPolicyDyn, NoPolicy};
-use sesame::verified::VerifiedRegion;
 use sesame::SesameType;
 use sesame_rocket::render::PConRender;
 use sesame_rocket::rocket::{get, PConTemplate};
@@ -62,9 +60,7 @@ pub(crate) fn access(
             lec: a.lec,
             question_id: a.question_id,
             answer: a.answer,
-            submitted_at: a.submitted_at.into_verified(VerifiedRegion::new(
-                |v: NaiveDateTime| v.format("%Y-%m-%d %H:%M:%S").to_string(),
-            )),
+            submitted_at: a.submitted_at.to_rfc3339(),
         })
         .collect();
     let presenters: Vec<GdprPresenterRow> = presenters

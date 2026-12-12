@@ -13,6 +13,7 @@ mod config;
 mod db;
 mod email;
 mod guards;
+mod helpers;
 mod models;
 mod policies;
 mod routes;
@@ -162,4 +163,5 @@ pub fn make_rocket(config: Config) -> SesameRocket<Build> {
             ],
         )
         .mount("/access", routes![routes::access::access])
+        .mount("/assets", routes![routes::assets::date_js])
 }

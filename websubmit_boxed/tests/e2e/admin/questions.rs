@@ -6,7 +6,7 @@ use crate::e2e::common::*;
 #[test]
 fn the_admin_can_add_questions_to_a_lecture() {
     let admin = client(ADMIN);
-    post(&admin, "/admin/lec/add", "lec_id=94&lec_label=Question+tests");
+    post(&admin, "/admin/lec/add", "lec_id=94&lec_label=Question+tests&lec_deadline=2030-01-01T16%3A00%3A00Z");
 
     for question in 1..=2 {
         let response = post(
@@ -35,7 +35,7 @@ fn the_admin_can_add_questions_to_a_lecture() {
 #[test]
 fn the_admin_can_edit_a_question() {
     let admin = client(ADMIN);
-    post(&admin, "/admin/lec/add", "lec_id=95&lec_label=Edit+tests");
+    post(&admin, "/admin/lec/add", "lec_id=95&lec_label=Edit+tests&lec_deadline=2030-01-01T16%3A00%3A00Z");
     post(&admin, "/admin/lec/95", "q_prompt=The+original+prompt");
     let id = question_ids(95)[0];
 
@@ -59,7 +59,7 @@ fn the_admin_can_edit_a_question() {
 #[test]
 fn questions_are_not_editable_by_students() {
     let admin = client(ADMIN);
-    post(&admin, "/admin/lec/add", "lec_id=96&lec_label=Guarded");
+    post(&admin, "/admin/lec/add", "lec_id=96&lec_label=Guarded&lec_deadline=2030-01-01T16%3A00%3A00Z");
     post(&admin, "/admin/lec/96", "q_prompt=Guarded+prompt");
     let id = question_ids(96)[0];
 

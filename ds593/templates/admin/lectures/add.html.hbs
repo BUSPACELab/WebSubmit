@@ -10,6 +10,12 @@
         <label>Lecture label: <input name="lec_label" required />
         </label>
       </p>
+      <p>
+        <label>Deadline: <input type="datetime-local" class="utc-datetime-picker" data-utc-input="lec_deadline" required />
+        </label>
+        <small class="local-timezone"></small>
+        <input name="lec_deadline" id="lec_deadline" type="hidden" />
+      </p>
 
       <input type="submit" class="btn btn-primary" value="Submit">
     </form>

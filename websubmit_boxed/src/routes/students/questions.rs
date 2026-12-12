@@ -1,7 +1,6 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
-use chrono::Local;
 use rocket::http::Status;
 use rocket::State;
 use sesame::context::Context;
@@ -12,6 +11,7 @@ use sesame::verified::{execute_verified, VerifiedRegion};
 use sesame_rocket::render::PConRender;
 use sesame_rocket::rocket::{get, post, FromPConForm, PConForm, PConRedirect, PConTemplate};
 
+use crate::helpers::datetime::UtcDateTime;
 use crate::config::Config;
 use crate::db::MySqlBackend;
 use crate::email;
@@ -32,6 +32,8 @@ pub(crate) struct LectureAnswersForm {
 #[derive(PConRender)]
 pub(crate) struct QuestionsRender {
     pub lec_id: PCon<u8, NoPolicy>,
+    /// When answers are due, as RFC 3339 in UTC.
+    pub deadline: String,
     pub questions: PCon<Vec<QuestionJoinAnswerRow>, AnyPolicy>,
 }
 
@@ -41,7 +43,7 @@ pub(crate) fn questions(
     num: PCon<u8, NoPolicy>,
     backend: &State<Arc<Mutex<MySqlBackend>>>,
     context: Context<ContextData>,
-) -> PConTemplate {
+) -> Result<PConTemplate, Status> {
     let mut bg = backend.lock().unwrap();
     let key = num.clone().into_pcon::<u64, NoPolicy>();
 
@@ -49,12 +51,17 @@ pub(crate) fn questions(
     // fetched separately from this user's own (policy-protected) answers and
     // paired up in Rust, the same way `leclist` pairs lectures with counts.
     let question_rows = bg.query_questions("lecture_id", (key.clone(),), context.clone());
+    let lecture_rows = bg.query_lectures("id", (key.clone(),), context.clone());
     let answer_rows = bg.query_answers(
         ("lec", "email"),
         (key, apikey.user),
         context.clone(),
     );
     drop(bg);
+
+    // Lectures carry no policy.
+    let lecture = lecture_rows.into_iter().next().ok_or(Status::NotFound)?;
+    let deadline = lecture.deadline.to_rfc3339().discard_box();
 
     let questions_meta: Vec<(u64, u64, String)> = question_rows
         .into_iter()
@@ -94,10 +101,11 @@ pub(crate) fn questions(
 
     let ctx = QuestionsRender {
         lec_id: num,
+        deadline,
         questions,
     };
 
-    PConTemplate::render("students/questions", &ctx, context).unwrap()
+    Ok(PConTemplate::render("students/questions", &ctx, context).unwrap())
 }
 
 #[post("/<num>", data = "<data>")]
@@ -118,7 +126,7 @@ pub(crate) fn questions_submit(
     }
 
     let num = num.into_pcon::<u64, NoPolicy>();
-    let ts: mysql::Value = Local::now().naive_local().into();
+    let ts = UtcDateTime::now(NoPolicy {}).to_param();
 
     let mut bg = backend.lock().unwrap();
     for (id, answer) in &data.answers {
@@ -138,7 +146,7 @@ pub(crate) fn questions_submit(
                 num.clone(),
                 PCon::new(question_id, NoPolicy {}),
                 answer.clone(),
-                PCon::new(ts.clone(), NoPolicy {}),
+                ts.clone(),
             ),
             context.clone(),
         );

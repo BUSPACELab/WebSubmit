@@ -1,6 +1,8 @@
 {{#*inline "page"}}
     <h2>Meeting {{ lec_id }}</h2>
 
+    <p>Due: <b><time class="local-time">{{ deadline }}</time></b></p>
+
     <form action="/questions/{{ lec_id }}" method="post" accept-charset="utf-8"
      onsubmit="this.querySelector('input[type=submit]').disabled = true;">
       {{#each questions}}

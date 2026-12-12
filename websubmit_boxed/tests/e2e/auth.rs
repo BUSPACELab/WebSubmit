@@ -21,6 +21,19 @@ fn privacy_policy_page_is_reachable_without_logging_in() {
 }
 
 #[test]
+fn every_page_loads_the_shared_date_script() {
+    let client = anonymous();
+    let response = client.get("/assets/date.js").dispatch();
+    assert_eq!(response.status(), Status::Ok);
+    assert_eq!(response.content_type(), Some(rocket::http::ContentType::JavaScript));
+    assert!(response.into_string().unwrap().contains("local-time"));
+
+    // Through the layout, which every page uses.
+    let body = ok_body(client.get("/privacy").dispatch());
+    assert!(body.contains("<script src=\"/assets/date.js\"></script>"));
+}
+
+#[test]
 fn index_sends_an_anonymous_visitor_to_login() {
     let client = anonymous();
     let response = client.get("/").dispatch();

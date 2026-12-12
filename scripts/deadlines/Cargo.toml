@@ -1,0 +1,13 @@
+[package]
+name = "deadlines"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+# Same versions as websubmit_boxed, which are known to build on the pinned
+# nightly and to talk to K9db.
+chrono = "0.4"
+# 0.8 is the version the WebSubmit lockfile already builds.
+chrono-tz = "0.8"
+mysql = "21.0.2"
+toml = "0.5"

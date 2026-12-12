@@ -36,7 +36,7 @@ database named by `db_name` in the configuration file:
 WebSubmit$ cargo run --release -p websubmit_boxed
 ```
 To create and initialize the database, set the `prime` variable in the configuration
-file (see below).
+file or import the lectures, names, and deadlines from the course's schedule page (see below).
 
 The web interface will be served on `localhost:8000`, or on the `port` set in
 the configuration file. Note that the templates included directly under
@@ -98,6 +98,19 @@ prime = true
 If you omit `--release`, the web app will produce additional
 debugging output.
 
+## Importing The Schedule Page
+
+You can use the command below with an empty k9db to import the lectures from
+your course's schedule page.
+
+```
+WebSubmit$ cargo run -p deadlines --bin initialize_database -- schedule.in \
+    --time 11:00 --timezone America/New_York --config myconfig.toml
+```
+
+If you do this, make sure `prime = false` when you run websubmit later.
+
+
 ## Testing
 
 CI (`.github/workflows/ci.yml`) runs `cargo test --workspace` against a K9db
@@ -107,7 +120,9 @@ start K9db as described above, then:
 WebSubmit$ cargo test --workspace
 ```
 The e2e tests share a single database and must run single-threaded; this is
-already configured via `RUST_TEST_THREADS=1` in `.cargo/config.toml`.
+already configured via `RUST_TEST_THREADS=1` in `.cargo/config.toml`. Set
+`WEBSUBMIT_TEST_DB_ADDR` (e.g. `127.0.0.1:10002`) to test against a K9db other
+than the one at `127.0.0.1:10001`.
 
 The WASM sandbox (`websubmit_boxed_sandboxes`) is expensive to build and its
 compiled `.so` is committed to the repo, so a plain `cargo test`/`cargo build`

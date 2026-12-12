@@ -20,7 +20,7 @@ use std::fmt;
 use chrono::{DateTime, NaiveDateTime, Utc};
 use mysql::Value;
 use sesame::pcon::PCon;
-use sesame::policy::{NoPolicy, Policy};
+use sesame::policy::{NoPolicy, Policy, RefPolicy};
 use sesame::verified::VerifiedRegion;
 use sesame_rocket::rocket::{FromPConFormField, PConFormResult, PConRequest, PConValueField};
 
@@ -83,6 +83,20 @@ impl<P: Policy> UtcDateTime<P> {
     pub fn to_param(self) -> PCon<Value, P> {
         self.0.into_verified(VerifiedRegion::new(|datetime: NaiveDateTime| {
             Value::from(datetime)
+        }))
+    }
+
+    /// `Ok(())` if this moment is at or before `limit`, `Err(())` otherwise.
+    pub fn check_not_after<'a>(&'a self, limit: UtcDateTime<NoPolicy>) -> PCon<Result<(), ()>, RefPolicy<'a, P>> {
+        let limit = limit.0.discard_box();
+        // The parameter's type is spelled out so the closure accepts a
+        // reference of any lifetime, as `verified` requires.
+        self.0.verified(VerifiedRegion::new(move |moment: &NaiveDateTime| {
+            if *moment <= limit {
+                Ok(())
+            } else {
+                Err(())
+            }
         }))
     }
 
@@ -185,4 +199,13 @@ mod tests {
         assert_eq!(parsed("2026-09-17T15:00:00Z"), Some(naive(2026, 9, 17, 15, 0)));
     }
 
+
+    #[test]
+    fn checks_a_moment_against_a_limit() {
+        let at = |hour, minute| UtcDateTime::from_pcon(PCon::new(naive(2026, 9, 17, hour, minute), NoPolicy {}));
+        // On time up to and including the deadline itself.
+        assert_eq!(at(14, 59).check_not_after(at(15, 0)).fold_in().map(|_| ()), Ok(()));
+        assert_eq!(at(15, 0).check_not_after(at(15, 0)).fold_in().map(|_| ()), Ok(()));
+        assert_eq!(at(15, 1).check_not_after(at(15, 0)).fold_in().map(|_| ()), Err(()));
+    }
 }

@@ -120,15 +120,28 @@ pub(crate) fn questions_submit(
     let over_limit = data
         .answers
         .values()
-        .any(|answer| answer.clone().discard_box().chars().count() > MAX_ANSWER_LENGTH);
+        .any(|answer| answer.clone().discard_box().replace("\r\n", "\n").chars().count() > MAX_ANSWER_LENGTH);
     if over_limit {
         return Err(Status::UnprocessableEntity);
     }
 
     let num = num.into_pcon::<u64, NoPolicy>();
-    let ts = UtcDateTime::now(NoPolicy {}).to_param();
+    let now = UtcDateTime::now(NoPolicy {});
 
     let mut bg = backend.lock().unwrap();
+    let lecture = bg
+        .query_lectures("id", (num.clone(),), context.clone())
+        .into_iter()
+        .next()
+        .ok_or(Status::NotFound)?;
+
+    // Refused once the deadline has passed. The moment checked is the one
+    // stored as the submission time, so a stored time is never after the
+    // deadline.
+    if now.check_not_after(lecture.deadline).fold_in().is_err() {
+        return Err(Status::UnprocessableEntity);
+    }
+
     for (id, answer) in &data.answers {
         // Answers use a synthesised primary key of "{email}-{question_id}".
         let question_id = *id;
@@ -146,7 +159,7 @@ pub(crate) fn questions_submit(
                 num.clone(),
                 PCon::new(question_id, NoPolicy {}),
                 answer.clone(),
-                ts.clone(),
+                now.clone().to_param(),
             ),
             context.clone(),
         );

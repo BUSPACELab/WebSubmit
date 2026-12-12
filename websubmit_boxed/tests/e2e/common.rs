@@ -7,8 +7,8 @@
 //!
 //!   1. Writers own disjoint rows. A test that submits answers owns a
 //!      (student, lecture) pair no other test writes, and a test that creates
-//!      lectures or questions uses a scratch lecture id of its own (85-99 so
-//!      far). A test never relies on another test having written something:
+//!      lectures or questions uses a scratch lecture id of its own (82 and
+//!      84-99 so far; 83 must never exist, a test relies on that). A test never relies on another test having written something:
 //!      whatever it reads, it writes first.
 //!   2. Readers assert anchored facts, not totals over the page. "Lecture 1
 //!      links to its questions and shows (0/2)" survives another test adding a

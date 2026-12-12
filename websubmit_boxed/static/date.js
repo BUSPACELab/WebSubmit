@@ -20,6 +20,10 @@
 //     and when its form is submitted the hidden input is set to the picked
 //     moment in UTC, which is what the server reads. Any element with the
 //     class `local-timezone` shows the viewer's timezone name.
+//
+//   * Deadlines: an element with `data-disabled-after="(RFC 3339 in UTC)"`,
+//     such as a submit button, is disabled if the page is loaded after that
+//     moment. The server's check on submission is what enforces the deadline.
 (function () {
   "use strict";
 
@@ -80,17 +84,27 @@
     });
   }
 
+  function disableAfterDeadlines(root) {
+    (root || document).querySelectorAll("[data-disabled-after]").forEach(function (element) {
+      if (new Date(element.getAttribute("data-disabled-after")) < new Date()) {
+        element.disabled = true;
+      }
+    });
+  }
+
   function run() {
     localizeTimes(document);
     showTimezoneNames(document);
     setUpPickers(document);
+    disableAfterDeadlines(document);
   }
 
   window.WebSubmitDate = {
     timezoneName: timezoneName,
     toPickerValue: toPickerValue,
     fromPickerValue: fromPickerValue,
-    localizeTimes: localizeTimes
+    localizeTimes: localizeTimes,
+    disableAfterDeadlines: disableAfterDeadlines
   };
 
   if (document.readyState === "loading") {

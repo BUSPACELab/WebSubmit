@@ -160,7 +160,59 @@ fn the_questions_page_shows_the_deadline_without_letting_it_change() {
     assert!(body.contains(
         "<time class=\"local-time\">2030-01-01T16:00:00Z</time>"
     ));
+    // date.js disables the submit button once the deadline has passed.
+    assert!(body.contains(
+        "<input type=\"submit\" value=\"Submit\" data-disabled-after=\"2030-01-01T16:00:00Z\">"
+    ));
     // Read only: no field that would send a deadline back.
     assert!(!body.contains("name=\"lec_deadline\""));
     assert!(!body.contains("datetime-local"));
+}
+
+#[test]
+fn answers_after_the_deadline_are_refused() {
+    let admin = client(ADMIN);
+    post(
+        &admin,
+        "/admin/lec/add",
+        "lec_id=84&lec_label=Already+due&lec_deadline=2020-01-01T16%3A00%3A00Z",
+    );
+    post(&admin, "/admin/lec/84", "q_prompt=Too+late+for+this");
+
+    let alex = client(ALEX);
+    let response = post(
+        &alex,
+        "/questions/84",
+        answers_body(&question_ids(84), "Alex's late answer"),
+    );
+    assert_eq!(response.status(), Status::UnprocessableEntity);
+
+    let stored: Vec<(String, String)> = db()
+        .exec("SELECT answer, id FROM answers WHERE lec = ?", (84,))
+        .unwrap();
+    assert!(stored.is_empty(), "a late answer was stored");
+}
+
+#[test]
+fn answers_that_are_too_long_are_refused() {
+    // Artem never answers lecture 3 elsewhere.
+    let artem = client(ARTEM);
+    let too_long = "x".repeat(6001);
+    let response = post(&artem, "/questions/3", answers_body(&question_ids(3), &too_long));
+    assert_eq!(response.status(), Status::UnprocessableEntity);
+
+    let stored: Vec<(String, String)> = db()
+        .exec(
+            "SELECT answer, id FROM answers WHERE email = ? AND lec = ?",
+            (ARTEM, 3),
+        )
+        .unwrap();
+    assert!(stored.is_empty(), "a too-long answer was stored");
+}
+
+#[test]
+fn answers_to_a_lecture_that_does_not_exist_are_refused() {
+    let alex = client(ALEX);
+    let response = post(&alex, "/questions/83", "answers.1=Nowhere");
+    assert_eq!(response.status(), Status::NotFound);
 }

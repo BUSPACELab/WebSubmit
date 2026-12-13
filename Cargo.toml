@@ -3,6 +3,7 @@ resolver = "2"
 members = [
     "websubmit_boxed",
     "websubmit_boxed_sandboxes",
+    "tmp-scripts",
 ]
 
 # Must live at the workspace root: `[patch]` sections in member manifests are ignored.

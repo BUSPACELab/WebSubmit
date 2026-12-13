@@ -1,0 +1,9 @@
+[package]
+name = "tmp-scripts"
+version = "0.1.0"
+edition = "2021"
+
+# Throwaway export scripts; see src/lib.rs.
+
+[dependencies]
+mysql = "21.0.2"
